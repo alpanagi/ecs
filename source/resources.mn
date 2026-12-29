@@ -1,0 +1,29 @@
+import mn
+import mn::container::HashMap
+import mn::memory::{ self, Box, Deinit }
+import mn::reflection
+
+import parameter::Parameter
+import resource::Resource
+import world::World
+
+
+struct Resources
+    map: *HashMap(const(*[]u8), Box)
+
+    error Error
+        DuplicateResource
+
+    fn(type T: Resource and Deinit) add_owned(self: Self, resource: const(*T)) -> (Error || memory::Error)!void
+        const name = reflection::name(T)
+        if (self.map.contains(&name)) return Error::DuplicateResource
+
+        const box = try Box::init(resource.*)
+        errdefer memory::destroy(mn::cast(*T, box.value))
+        _ = try self.map.put(name, box)
+
+
+instance Parameter(Resources)
+
+    fn init(world: *World) -> Resources
+        return { map = &world.resources }
