@@ -1,1 +1,16 @@
+import mn::container::HashMap
+import mn::memory::{ Box, Deinit }
+
+
 struct World
+    resources: HashMap(const(*[]u8), Box)
+
+    fn init -> Self = { resources = ::init() }
+
+
+instance Deinit(World)
+
+    fn deinit(world: *World)
+        for *resource in world.resources.values()
+            resource.deinit()
+        world.resources.deinit()

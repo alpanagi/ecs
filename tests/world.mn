@@ -1,0 +1,30 @@
+import mn::memory::{ Box, Deinit }
+import mn::reflection
+import mn::test::expect
+
+import resource::Resource
+import world::World
+
+
+struct Clock
+    ticks: u64
+
+
+instance Resource(Clock)
+
+
+test "initializes an empty resource map"
+    var world = World::init()
+    defer world.deinit()
+
+    try expect(world.resources.length() == 0)
+
+
+test "releases boxed resources"
+    var world = World::init()
+    defer world.deinit()
+
+    const clock: Clock = { ticks = 42 }
+    var box = try Box::init(clock)
+    errdefer box.deinit()
+    _ = try world.resources.put(reflection::name(Clock), box)
