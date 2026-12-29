@@ -1,0 +1,29 @@
+import mn
+import mn::memory::{ self, Allocator, Deinit }
+
+
+struct ArchetypeVTable
+    value: *void
+    remove: *fn(*void, usize, *void) -> ?usize
+    destroy: *fn(*void, *void)
+
+    fn init(type T) -> memory::Error!Self
+        return Self::init_with(T, memory::allocator())
+
+
+    private fn(type A: Allocator) init_with(type T, allocator: *A) -> memory::Error!Self
+        fn remove(data: *void, index: usize, allocator: *void) -> ?usize
+            with mn::cast(*A, allocator)
+            const archetype = mn::cast(*T, data)
+            return archetype.remove(index)
+
+
+        fn destroy(data: *void, allocator: *void)
+            with mn::cast(*A, allocator)
+            const archetype = mn::cast(*T, data)
+            archetype.deinit()
+            memory::destroy(archetype)
+
+        const archetype = try allocator.create(T)
+        archetype.* = T::init()
+        return { value = archetype, remove = &remove, destroy = &destroy }

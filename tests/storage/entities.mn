@@ -39,16 +39,16 @@ test "tracks entity locations across archetypes"
     try expect(entity_locations.length == 3)
 
     const archetypes = &entities.state.archetypes
-    const empty_box = archetypes.get(&entity_locations[first.index].archetype_key) orelse return Error::Failed
+    const empty_table = archetypes.get(&entity_locations[first.index].archetype_key) orelse return Error::Failed
     const empty_archetype = try entities.state.get_or_create_archetype([])
-    try expect(empty_box.value == mn::cast(*void, empty_archetype))
+    try expect(empty_table.value == mn::cast(*void, empty_archetype))
     try expect(empty_archetype.entity_count() == 1)
 
     const second_location = entity_locations[second.index]
     const third_location = entity_locations[third.index]
-    const box = archetypes.get(&second_location.archetype_key) orelse return Error::Failed
+    const table = archetypes.get(&second_location.archetype_key) orelse return Error::Failed
     const archetype = try entities.state.get_or_create_archetype([Health])
-    try expect(box.value == mn::cast(*void, archetype))
+    try expect(table.value == mn::cast(*void, archetype))
     try expect(memory::equal(third_location.archetype_key, second_location.archetype_key))
     try expect(third_location.generation == third.generation)
 

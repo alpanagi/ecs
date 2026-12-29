@@ -1,7 +1,9 @@
-import mn::memory::Deinit
+import mn::container::ArrayList
+import mn::memory::{ self, Deinit }
 import mn::test::expect
 
 import component::Component
+import storage::archetype_vtable::ArchetypeVTable
 import storage::storage_state::StorageState
 
 
@@ -17,6 +19,19 @@ struct Visibility
 
 
 instance Component(Visibility)
+
+
+struct Inventory
+    items: ArrayList(u8)
+
+
+instance Component(Inventory)
+
+
+instance Deinit(Inventory)
+
+    fn deinit(inventory: *Inventory)
+        inventory.items.deinit()
 
 
 test "initializes storage without archetypes"
@@ -50,3 +65,32 @@ test "creates separate archetypes for different component sets"
     const visibility = try storage.get_or_create_archetype([Visibility])
     try expect(visibility.entity_count() == 0)
     try expect(storage.archetypes.length() == 2)
+
+
+test "removes entities from different archetypes through the storage map"
+    var storage = StorageState::init()
+    defer storage.deinit()
+
+    const empty = try storage.get_or_create_archetype([])
+    const components: [] = {}
+    _ = try empty.add_owned({ index = 7, generation = 0 }, &components)
+
+    const inventories = try storage.get_or_create_archetype([Inventory])
+    const indices: [2]usize = { 12, 42 }
+    for index in indices
+        var inventory: Inventory = { items = ::init() }
+        errdefer inventory.deinit()
+        try inventory.items.append(1)
+
+        const components: [Inventory] = { inventory }
+        _ = try inventories.add_owned({ index, generation = 0 }, &components)
+
+    const tables: *[]ArchetypeVTable = storage.archetypes.values()
+    var moved: ?usize = null
+    for *table in tables
+        if table.remove(table.value, 0, memory::allocator()) as index
+            moved = some(index)
+
+    try expect(moved == some(42))
+    try expect(empty.entity_count() == 0)
+    try expect(inventories.entity_count() == 1)

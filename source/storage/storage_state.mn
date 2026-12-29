@@ -1,14 +1,15 @@
 import mn
 import mn::container::{ ArrayList, HashMap }
-import mn::memory::{ self, Box, Deinit }
+import mn::memory::{ self, Deinit }
 import mn::reflection::{ self, Tuple }
 
+import storage::archetype_vtable::ArchetypeVTable
 import storage::entity_location::EntityLocation
 import storage::sorted_archetype::SortedArchetype
 
 
 struct StorageState
-    archetypes: HashMap(const(*[]u8), Box)
+    archetypes: HashMap(const(*[]u8), ArchetypeVTable)
     entity_locations: ArrayList(EntityLocation)
 
     fn init -> Self
@@ -18,19 +19,19 @@ struct StorageState
     fn get_or_create_archetype(self: *Self, type Types: Tuple) -> memory::Error!*SortedArchetype(Types)
         const T = SortedArchetype(Types)
         const name = reflection::name(T)
-        if (self.archetypes.get(&name) as box) return mn::cast(*T, box.value)
+        if (self.archetypes.get(&name) as table) return mn::cast(*T, table.value)
 
-        var box = try Box::init(T::init())
-        errdefer box.deinit()
+        const table = try ArchetypeVTable::init(T)
+        errdefer table.destroy(table.value, memory::allocator())
 
-        _ = try self.archetypes.put(name, box)
-        return mn::cast(*T, box.value)
+        _ = try self.archetypes.put(name, table)
+        return mn::cast(*T, table.value)
 
 
 instance Deinit(StorageState)
 
     fn deinit(storage: *StorageState)
         storage.entity_locations.deinit()
-        for *archetype in storage.archetypes.values()
-            archetype.deinit()
+        for *table in storage.archetypes.values()
+            table.destroy(table.value, memory::allocator())
         storage.archetypes.deinit()
