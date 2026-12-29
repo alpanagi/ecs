@@ -1,0 +1,15 @@
+import parameter::Parameter
+import resource::Resource
+import storage::storage_state::StorageState
+import world::World
+
+
+inline struct Entities
+    state: *StorageState
+
+
+instance Parameter(Entities)
+
+    fn init(world: *World) -> Entities
+        const storage = Parameter(Resource(StorageState))::init(world)
+        return { state = storage.value }
