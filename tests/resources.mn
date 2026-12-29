@@ -13,20 +13,18 @@ struct Score
     points: u32
 
 
-instance Resource(Score)
-
-
 struct Counter
     deinit_calls: *usize
-
-
-instance Resource(Counter)
 
 
 instance Deinit(Counter)
 
     fn deinit(counter: *Counter)
         counter.deinit_calls.* += 1
+
+
+fn award_point(score: Resource(Score))
+    score.value.points += 1
 
 
 fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
@@ -141,3 +139,18 @@ test "ignores repeated removal of the same resource"
     resources.remove(Counter)
     resources.remove(Counter)
     try expect(calls == 1)
+
+
+test "updates the stored resource through a system parameter"
+    var world = World::init()
+    defer world.deinit()
+
+    const resources = Parameter(Resources)::init(&world)
+
+    const score: Score = { points = 10 }
+    try resources.add_owned(&score)
+
+    award_point(Parameter(Resource(Score))::init(&world))
+
+    const stored = resources.resource(Score) orelse return Error::Failed
+    try expect(stored.points == 11)

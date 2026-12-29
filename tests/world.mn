@@ -2,15 +2,11 @@ import mn::memory::{ Box, Deinit }
 import mn::reflection
 import mn::test::expect
 
-import resource::Resource
 import world::World
 
 
 struct Clock
     ticks: u64
-
-
-instance Resource(Clock)
 
 
 test "initializes an empty resource map"

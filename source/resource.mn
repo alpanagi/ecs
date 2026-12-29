@@ -1,1 +1,25 @@
-typeclass Resource(type T)
+import mn
+import mn::reflection
+import mn::text
+
+import parameter::Parameter
+import resources::Resources
+import world::World
+
+
+fn Resource(type T) -> type
+    return inline struct
+        value: *T
+
+
+instance(type T) Parameter(Resource(T))
+
+    fn init(world: *World) -> Resource(T)
+        const resources = Parameter(Resources)::init(world)
+        if (resources.resource(T) as resource) return { value = resource }
+
+        const message = text::format(
+            "missing resource: {s}",
+            { reflection::name(T) },
+        ) catch mn::panic("missing resource")
+        mn::panic(message)

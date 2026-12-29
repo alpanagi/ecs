@@ -4,7 +4,6 @@ import mn::memory::{ self, Box, Deinit }
 import mn::reflection
 
 import parameter::Parameter
-import resource::Resource
 import world::World
 
 
@@ -14,7 +13,7 @@ struct Resources
     error Error
         DuplicateResource
 
-    fn(type T: Resource and Deinit) add_owned(self: Self, resource: const(*T)) -> (Error || memory::Error)!void
+    fn(type T: Deinit) add_owned(self: Self, resource: const(*T)) -> (Error || memory::Error)!void
         const name = reflection::name(T)
         if (self.map.contains(&name)) return Error::DuplicateResource
 
@@ -23,13 +22,13 @@ struct Resources
         _ = try self.map.put(name, box)
 
 
-    fn remove(self: Self, type T: Resource)
+    fn remove(self: Self, type T)
         const name = reflection::name(T)
         if self.map.remove(&name) as var { _, box }
             box.deinit()
 
 
-    fn resource(self: Self, type T: Resource) -> ?*T
+    fn resource(self: Self, type T) -> ?*T
         const name = reflection::name(T)
         const box = self.map.get(&name) orelse return null
         return mn::some(mn::cast(*T, box.value))
