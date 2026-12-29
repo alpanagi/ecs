@@ -2,7 +2,6 @@ import mn::test::expect
 
 import archetype::Archetype
 import component::Component
-import component_id::ComponentId
 import sorted_archetype::SortedArchetype
 
 
@@ -13,8 +12,6 @@ struct Position
 
 instance Component(Position)
 
-    fn id -> ComponentId = { value = 2 }
-
 
 struct Velocity
     x: f32
@@ -22,8 +19,6 @@ struct Velocity
 
 
 instance Component(Velocity)
-
-    fn id -> ComponentId = { value = 1 }
 
 
 test "returns the same archetype for any ordering of the same components"

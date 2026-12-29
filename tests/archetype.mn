@@ -5,7 +5,6 @@ import mn::test::{ Error, expect }
 
 import archetype::Archetype
 import component::Component
-import component_id::ComponentId
 
 
 struct Health
@@ -14,8 +13,6 @@ struct Health
 
 instance Component(Health)
 
-    fn id -> ComponentId = { value = 1 }
-
 
 struct Visibility
     is_visible: bool
@@ -23,16 +20,12 @@ struct Visibility
 
 instance Component(Visibility)
 
-    fn id -> ComponentId = { value = 2 }
-
 
 struct Inventory
     items: ArrayList(u8)
 
 
 instance Component(Inventory)
-
-    fn id -> ComponentId = { value = 3 }
 
 
 instance Deinit(Inventory)

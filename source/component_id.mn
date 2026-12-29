@@ -1,2 +1,0 @@
-inline struct ComponentId
-    value: u64
