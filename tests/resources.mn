@@ -106,3 +106,38 @@ test "returns null for an unregistered resource type"
     const score: Score = { points = 10 }
     try resources.add_owned(&score)
     try expect(resources.resource(Counter) == null)
+
+
+test "releases only the removed resource"
+    var world = World::init()
+    defer world.deinit()
+
+    const resources = Parameter(Resources)::init(&world)
+
+    var calls: usize = 0
+    const counter: Counter = { deinit_calls = &calls }
+    const score: Score = { points = 10 }
+    try resources.add_owned(&counter)
+    try resources.add_owned(&score)
+
+    resources.remove(Counter)
+
+    try expect(calls == 1)
+    try expect(resources.resource(Counter) == null)
+    const stored = resources.resource(Score) orelse return Error::Failed
+    try expect(stored.points == 10)
+
+
+test "ignores repeated removal of the same resource"
+    var world = World::init()
+    defer world.deinit()
+
+    const resources = Parameter(Resources)::init(&world)
+
+    var calls: usize = 0
+    const counter: Counter = { deinit_calls = &calls }
+    try resources.add_owned(&counter)
+
+    resources.remove(Counter)
+    resources.remove(Counter)
+    try expect(calls == 1)
