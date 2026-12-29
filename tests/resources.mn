@@ -9,6 +9,13 @@ import resources::Resources
 import world::World
 
 
+struct Score
+    points: u32
+
+
+instance Resource(Score)
+
+
 struct Counter
     deinit_calls: *usize
 
@@ -29,6 +36,7 @@ fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
 
 test "transfers resource ownership to the world"
     var world = World::init()
+
     const resources = Parameter(Resources)::init(&world)
     var calls: usize = 0
     const counter: Counter = { deinit_calls = &calls }
@@ -41,6 +49,7 @@ test "transfers resource ownership to the world"
 test "rejects a duplicate resource without replacing the original"
     var world = World::init()
     defer world.deinit()
+
     const resources = Parameter(Resources)::init(&world)
 
     var original_calls: usize = 0
@@ -61,6 +70,7 @@ test "rejects a duplicate resource without replacing the original"
 test "rolls back a failed insertion without freeing the caller's resource"
     var world = World::init()
     defer world.deinit()
+
     const resources = Parameter(Resources)::init(&world)
     var calls: usize = 0
     var counter: Counter = { deinit_calls = &calls }
@@ -70,3 +80,29 @@ test "rolls back a failed insertion without freeing the caller's resource"
     try expect(resources.add_owned(&counter) == memory::Error::OutOfMemory)
     try expect(world.resources.length() == 0)
     try expect(calls == 0)
+
+
+test "returns a mutable pointer to the registered resource"
+    var world = World::init()
+    defer world.deinit()
+
+    const resources = Parameter(Resources)::init(&world)
+
+    const score: Score = { points = 10 }
+    try resources.add_owned(&score)
+
+    const stored = resources.resource(Score) orelse return Error::Failed
+    stored.points += 5
+    const updated = resources.resource(Score) orelse return Error::Failed
+    try expect(updated.points == 15)
+
+
+test "returns null for an unregistered resource type"
+    var world = World::init()
+    defer world.deinit()
+
+    const resources = Parameter(Resources)::init(&world)
+
+    const score: Score = { points = 10 }
+    try resources.add_owned(&score)
+    try expect(resources.resource(Counter) == null)

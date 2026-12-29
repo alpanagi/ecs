@@ -23,6 +23,12 @@ struct Resources
         _ = try self.map.put(name, box)
 
 
+    fn resource(self: Self, type T: Resource) -> ?*T
+        const name = reflection::name(T)
+        const box = self.map.get(&name) orelse return null
+        return mn::some(mn::cast(*T, box.value))
+
+
 instance Parameter(Resources)
 
     fn init(world: *World) -> Resources
