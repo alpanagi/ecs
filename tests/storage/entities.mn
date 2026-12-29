@@ -1,0 +1,67 @@
+import mn
+import mn::convert::View
+import mn::memory::{ self, Deinit }
+import mn::test::{ Error, expect }
+
+import component::Component
+import parameter::Parameter
+import storage::entities::Entities
+import storage::entity_location::EntityLocation
+import world::World
+
+
+struct Health
+    points: u32
+
+
+instance Component(Health)
+
+
+fn fail_health_allocation(type T, count: usize) -> memory::Error!*[]T
+    if (T == Health) return memory::Error::OutOfMemory
+    else return memory::allocate(T, count)
+
+
+test "tracks entity locations across archetypes"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const empty: [] = {}
+    const injured: [Health] = { { points = 10 } }
+    const healthy: [Health] = { { points = 42 } }
+
+    const first = try entities.spawn_owned(&empty)
+    const second = try entities.spawn_owned(&injured)
+    const third = try entities.spawn_owned(&healthy)
+
+    const entity_locations = entities.state.entity_locations.view_as(const(*[]EntityLocation))
+    try expect(entity_locations.length == 3)
+
+    const archetypes = &entities.state.archetypes
+    const empty_box = archetypes.get(&entity_locations[first.index].archetype_key) orelse return Error::Failed
+    const empty_archetype = try entities.state.get_or_create_archetype([])
+    try expect(empty_box.value == mn::cast(*void, empty_archetype))
+    try expect(empty_archetype.entity_count == 1)
+
+    const second_location = entity_locations[second.index]
+    const third_location = entity_locations[third.index]
+    const box = archetypes.get(&second_location.archetype_key) orelse return Error::Failed
+    const archetype = try entities.state.get_or_create_archetype([Health])
+    try expect(box.value == mn::cast(*void, archetype))
+    try expect(memory::equal(third_location.archetype_key, second_location.archetype_key))
+    try expect(third_location.generation == third.generation)
+    try expect(archetype.components(second_location.archetype_index, [Health])[0].points == 10)
+    try expect(archetype.components(third_location.archetype_index, [Health])[0].points == 42)
+
+
+test "rolls back the entity location when component insertion fails"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const components: [Health] = { { points = 42 } }
+
+    with memory::allocate = fail_health_allocation
+    try expect(entities.spawn_owned(&components) == memory::Error::OutOfMemory)
+    try expect(entities.state.entity_locations.length() == 0)

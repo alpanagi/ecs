@@ -1,16 +1,18 @@
 import mn
-import mn::container::HashMap
+import mn::container::{ ArrayList, HashMap }
 import mn::memory::{ self, Box, Deinit }
 import mn::reflection::{ self, Tuple }
 
+import storage::entity_location::EntityLocation
 import storage::sorted_archetype::SortedArchetype
 
 
 struct StorageState
     archetypes: HashMap(const(*[]u8), Box)
+    entity_locations: ArrayList(EntityLocation)
 
     fn init -> Self
-        return { archetypes = ::init() }
+        return { archetypes = ::init(), entity_locations = ::init() }
 
 
     fn get_or_create_archetype(self: *Self, type Types: Tuple) -> memory::Error!*SortedArchetype(Types)
@@ -28,6 +30,7 @@ struct StorageState
 instance Deinit(StorageState)
 
     fn deinit(storage: *StorageState)
+        storage.entity_locations.deinit()
         for *archetype in storage.archetypes.values()
             archetype.deinit()
         storage.archetypes.deinit()
