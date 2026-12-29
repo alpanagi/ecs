@@ -121,3 +121,57 @@ test "rolls back a failed insertion without freeing the caller's components"
     try expect(archetype.components[0].length() == 0)
     try expect(archetype.components[1].length() == 0)
     try expect(inventory.items.view_as(const(*[]u8))[0] == 42)
+
+
+test "moves the last entity into the removed entity's place"
+    var archetype = Archetype([Health, Visibility])::init()
+    defer archetype.deinit()
+
+    const first: [Health, Visibility] = { { points = 10 }, { is_visible = false } }
+    const second: [Health, Visibility] = { { points = 20 }, { is_visible = false } }
+    const last: [Health, Visibility] = { { points = 30 }, { is_visible = true } }
+    _ = try archetype.add_owned(&first)
+    _ = try archetype.add_owned(&second)
+    _ = try archetype.add_owned(&last)
+
+    archetype.remove(0)
+
+    const health = archetype.components[0].view_as(const(*[]Health))
+    const visibility = archetype.components[1].view_as(const(*[]Visibility))
+    try expect(archetype.entity_count == 2)
+    try expect(health.length == 2 and visibility.length == 2)
+    try expect(health[0].points == 30 and visibility[0].is_visible)
+    try expect(health[1].points == 20 and !visibility[1].is_visible)
+
+
+test "releases only the removed entity's components"
+    var archetype = Archetype([Inventory])::init()
+    defer archetype.deinit()
+
+    const items: [2]u8 = { 17, 42 }
+    for item in items
+        var inventory: Inventory = { items = ::init() }
+        errdefer inventory.deinit()
+        try inventory.items.append(item)
+
+        const components: [Inventory] = { inventory }
+        _ = try archetype.add_owned(&components)
+
+    archetype.remove(0)
+    const inventories = archetype.components[0].view_as(const(*[]Inventory))
+    try expect(inventories.length == 1)
+    try expect(inventories[0].items.view_as(const(*[]u8))[0] == 42)
+
+    archetype.remove(0)
+    try expect(archetype.entity_count == 0)
+    try expect(archetype.components[0].length() == 0)
+
+
+test "removes an entity without components"
+    var archetype = Archetype([])::init()
+    defer archetype.deinit()
+
+    const components: [] = {}
+    const index = try archetype.add_owned(&components)
+    archetype.remove(index)
+    try expect(archetype.entity_count == 0)

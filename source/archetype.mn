@@ -49,6 +49,13 @@ fn Archetype(type Components: Tuple) -> type
             return entity_index
 
 
+        fn remove(self: *Self, entity_index: usize)
+            comptime for index in 0..reflection::length(Components)
+                var component = self.components[index].swap_remove(entity_index)
+                component.deinit()
+            self.entity_count -= 1
+
+
 private fn find_component_index(type Components: Tuple, type T: Component) -> ?usize
     comptime for index in 0..reflection::length(Components)
         if (Components[index] == T) return some(index)
