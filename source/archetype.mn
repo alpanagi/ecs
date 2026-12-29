@@ -1,1 +1,2 @@
-struct Archetype
+fn(type Array) Archetype(comptime _: Array) -> type
+    return struct

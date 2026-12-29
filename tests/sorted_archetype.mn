@@ -1,0 +1,44 @@
+import mn::test::expect
+
+import archetype::Archetype
+import component::Component
+import component_id::ComponentId
+import sorted_archetype::SortedArchetype
+
+
+struct Position
+    x: f32
+    y: f32
+
+
+instance Component(Position)
+
+    fn id -> ComponentId = { value = 2 }
+
+
+struct Velocity
+    x: f32
+    y: f32
+
+
+instance Component(Velocity)
+
+    fn id -> ComponentId = { value = 1 }
+
+
+test "returns the same archetype for any ordering of the same components"
+    const PositionFirst = SortedArchetype([Position, Velocity])
+    const VelocityFirst = SortedArchetype([Velocity, Position])
+    try expect(PositionFirst == VelocityFirst)
+
+
+test "returns an archetype with components sorted by type name"
+    const Actual = SortedArchetype([Velocity, Position])
+    const Expected = Archetype([2]type{ Position, Velocity })
+    try expect(Actual == Expected)
+
+
+test "returns different archetypes for different component sets"
+    const PositionOnly = SortedArchetype([Position])
+    const VelocityOnly = SortedArchetype([Velocity])
+    try expect(PositionOnly != VelocityOnly)

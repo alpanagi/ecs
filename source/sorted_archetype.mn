@@ -1,0 +1,28 @@
+import mn
+import mn::compare::Order
+import mn::reflection::{ self, Tuple }
+
+import archetype::Archetype
+import component::Component
+
+
+fn SortedArchetype(type Components: Tuple) -> type
+    var types: [reflection::length(Components)]type = undefined
+    var index: usize = 0
+    while index < types.length
+        const current = Components[index]
+        if !reflection::has_instance(current, Component)
+            mn::comptime::error("archetype component types must implement Component")
+
+        const name = reflection::name(current)
+        var position = index
+        while position > 0
+            const previous = reflection::name(types[position - 1])
+            if (!name.is_less_than(&previous)) break
+            types[position] = types[position - 1]
+            position -= 1
+
+        types[position] = current
+        index += 1
+
+    return Archetype(types)
