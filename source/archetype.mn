@@ -1,2 +1,5 @@
-fn(type Array) Archetype(comptime _: Array) -> type
+import mn::reflection::Tuple
+
+
+fn Archetype(type Components: Tuple) -> type
     return struct

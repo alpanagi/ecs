@@ -34,7 +34,7 @@ test "returns the same archetype for any ordering of the same components"
 
 test "returns an archetype with components sorted by type name"
     const Actual = SortedArchetype([Velocity, Position])
-    const Expected = Archetype([2]type{ Position, Velocity })
+    const Expected = Archetype([Position, Velocity])
     try expect(Actual == Expected)
 
 
@@ -42,3 +42,9 @@ test "returns different archetypes for different component sets"
     const PositionOnly = SortedArchetype([Position])
     const VelocityOnly = SortedArchetype([Velocity])
     try expect(PositionOnly != VelocityOnly)
+
+
+test "returns an empty archetype for an empty tuple"
+    const Actual = SortedArchetype([])
+    const Expected = Archetype([])
+    try expect(Actual == Expected)
