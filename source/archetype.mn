@@ -1,23 +1,58 @@
+import mn
 import mn::container::ArrayList
-import mn::memory::Deinit
+import mn::memory::{ self, Deinit }
 import mn::reflection::{ self, Tuple }
+
+import component::Component
 
 
 fn Archetype(type Components: Tuple) -> type
     var lists: type = []
     var index: usize = 0
     while index < reflection::length(Components)
+        if find_component_index(Components, Components[index]) != some(index)
+            mn::comptime::error("duplicate component type")
+
         lists = reflection::join(lists, [ArrayList(Components[index])])
         index += 1
 
     return struct
         components: lists
+        entity_count: usize
 
         fn init -> Self
             var archetype: Self = undefined
+            archetype.entity_count = 0
             comptime for index in 0..reflection::length(Components)
                 archetype.components[index] = ::init()
             return archetype
+
+
+        fn(type Types: Tuple) add_owned(self: *Self, components: const(*Types)) -> memory::Error!usize
+            if reflection::length(Types) != reflection::length(Components)
+                mn::comptime::error("expected one value per component type")
+
+            comptime for index in 0..reflection::length(Components)
+                const value_index = find_component_index(Types, Components[index])
+                if (value_index == null) mn::comptime::error("missing component value")
+                else
+                    const value_index = value_index orelse unreachable
+                    match self.components[index].append(components.*[value_index])
+                        case (void) noop
+                        else _ as failure
+                            comptime for previous in 0..index
+                                _ = self.components[previous].pop()
+                            return failure
+
+            const entity_index = self.entity_count
+            self.entity_count += 1
+            return entity_index
+
+
+private fn find_component_index(type Components: Tuple, type T: Component) -> ?usize
+    comptime for index in 0..reflection::length(Components)
+        if (Components[index] == T) return some(index)
+    return null
 
 
 instance(type Components: Tuple) Deinit(Archetype(Components))
