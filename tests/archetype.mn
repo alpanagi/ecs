@@ -1,0 +1,36 @@
+import mn::container::ArrayList
+import mn::memory::Deinit
+import mn::test::expect
+
+import archetype::Archetype
+
+
+test "initializes an empty list for each component type"
+    var archetype = Archetype([u32, bool])::init()
+    defer archetype.deinit()
+
+    try expect(archetype.components[0].length() == 0)
+    try expect(archetype.components[1].length() == 0)
+
+    try archetype.components[0].append(42)
+    try archetype.components[1].append(true)
+    try expect((archetype.components[0].pop() orelse 0) == 42)
+    try expect(archetype.components[1].pop() orelse false)
+
+
+test "releases memory managed by stored components"
+    var archetype = Archetype([ArrayList(u8)])::init()
+    defer archetype.deinit()
+
+    var bytes: ArrayList(u8) = ::init()
+    errdefer bytes.deinit()
+    try bytes.append(1)
+    try archetype.components[0].append(bytes)
+
+
+test "initializes an archetype without components"
+    var archetype = Archetype([])::init()
+    defer archetype.deinit()
+
+    const components: [] = archetype.components
+    _ = components

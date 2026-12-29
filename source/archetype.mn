@@ -1,5 +1,29 @@
-import mn::reflection::Tuple
+import mn::container::ArrayList
+import mn::memory::Deinit
+import mn::reflection::{ self, Tuple }
 
 
 fn Archetype(type Components: Tuple) -> type
+    var lists: type = []
+    var index: usize = 0
+    while index < reflection::length(Components)
+        lists = reflection::join(lists, [ArrayList(Components[index])])
+        index += 1
+
     return struct
+        components: lists
+
+        fn init -> Self
+            var archetype: Self = undefined
+            comptime for index in 0..reflection::length(Components)
+                archetype.components[index] = ::init()
+            return archetype
+
+
+instance(type Components: Tuple) Deinit(Archetype(Components))
+
+    fn deinit(archetype: *Archetype(Components))
+        comptime for index in 0..reflection::length(Components)
+            while archetype.components[index].pop() as var component
+                component.deinit()
+            archetype.components[index].deinit()
