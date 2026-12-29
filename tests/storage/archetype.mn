@@ -3,8 +3,8 @@ import mn::convert::View
 import mn::memory::{ self, Deinit }
 import mn::test::{ Error, expect }
 
-import archetype::Archetype
 import component::Component
+import storage::archetype::Archetype
 
 
 struct Health

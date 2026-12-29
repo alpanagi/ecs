@@ -1,0 +1,52 @@
+import mn::memory::Deinit
+import mn::test::expect
+
+import component::Component
+import storage::storage_state::StorageState
+
+
+struct Health
+    points: u32
+
+
+instance Component(Health)
+
+
+struct Visibility
+    is_visible: bool
+
+
+instance Component(Visibility)
+
+
+test "initializes storage without archetypes"
+    var storage = StorageState::init()
+    defer storage.deinit()
+
+    try expect(storage.archetypes.length() == 0)
+
+
+test "reuses the same archetype regardless of component order"
+    var storage = StorageState::init()
+    defer storage.deinit()
+
+    const first = try storage.get_or_create_archetype([Health, Visibility])
+    const components: [Health, Visibility] = { { points = 42 }, { is_visible = true } }
+    const index = try first.add_owned(&components)
+
+    const second = try storage.get_or_create_archetype([Visibility, Health])
+    try expect(first == second)
+    try expect(second.components(index, [Health])[0].points == 42)
+
+
+test "creates separate archetypes for different component sets"
+    var storage = StorageState::init()
+    defer storage.deinit()
+
+    const health = try storage.get_or_create_archetype([Health])
+    const components: [Health] = { { points = 42 } }
+    _ = try health.add_owned(&components)
+
+    const visibility = try storage.get_or_create_archetype([Visibility])
+    try expect(visibility.entity_count == 0)
+    try expect(storage.archetypes.length() == 2)

@@ -2,6 +2,9 @@ import mn::memory::{ Box, Deinit }
 import mn::reflection
 import mn::test::expect
 
+import parameter::Parameter
+import resources::Resources
+import storage::storage_state::StorageState
 import world::World
 
 
@@ -9,15 +12,16 @@ struct Clock
     ticks: u64
 
 
-test "initializes an empty resource map"
-    var world = World::init()
+test "registers storage as a resource"
+    var world = try World::init()
     defer world.deinit()
 
-    try expect(world.resources.length() == 0)
+    const resources = Parameter(Resources)::init(&world)
+    try expect(resources.resource(StorageState) != null)
 
 
 test "releases boxed resources"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const clock: Clock = { ticks = 42 }

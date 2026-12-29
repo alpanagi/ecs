@@ -2,8 +2,8 @@ import mn
 import mn::compare::Order
 import mn::reflection::{ self, Tuple }
 
-import archetype::Archetype
 import component::Component
+import storage::archetype::Archetype
 
 
 fn SortedArchetype(type Components: Tuple) -> type

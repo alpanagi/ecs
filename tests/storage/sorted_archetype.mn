@@ -1,8 +1,8 @@
 import mn::test::expect
 
-import archetype::Archetype
 import component::Component
-import sorted_archetype::SortedArchetype
+import storage::archetype::Archetype
+import storage::sorted_archetype::SortedArchetype
 
 
 struct Position

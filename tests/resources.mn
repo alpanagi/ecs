@@ -33,7 +33,7 @@ fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
 
 
 test "transfers resource ownership to the world"
-    var world = World::init()
+    var world = try World::init()
 
     const resources = Parameter(Resources)::init(&world)
     var calls: usize = 0
@@ -45,7 +45,7 @@ test "transfers resource ownership to the world"
 
 
 test "rejects a duplicate resource without replacing the original"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -66,7 +66,7 @@ test "rejects a duplicate resource without replacing the original"
 
 
 test "rolls back a failed insertion without freeing the caller's resource"
-    var world = World::init()
+    var world: World = { resources = ::init() }
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -81,7 +81,7 @@ test "rolls back a failed insertion without freeing the caller's resource"
 
 
 test "returns a mutable pointer to the registered resource"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -96,7 +96,7 @@ test "returns a mutable pointer to the registered resource"
 
 
 test "returns null for an unregistered resource type"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -107,7 +107,7 @@ test "returns null for an unregistered resource type"
 
 
 test "releases only the removed resource"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -127,7 +127,7 @@ test "releases only the removed resource"
 
 
 test "ignores repeated removal of the same resource"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)
@@ -142,7 +142,7 @@ test "ignores repeated removal of the same resource"
 
 
 test "updates the stored resource through a system parameter"
-    var world = World::init()
+    var world = try World::init()
     defer world.deinit()
 
     const resources = Parameter(Resources)::init(&world)

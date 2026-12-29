@@ -1,11 +1,22 @@
 import mn::container::HashMap
-import mn::memory::{ Box, Deinit }
+import mn::memory::{ self, Box, Deinit }
+
+import parameter::Parameter
+import resources::Resources
+import storage::storage_state::StorageState
 
 
 struct World
     resources: HashMap(const(*[]u8), Box)
 
-    fn init -> Self = { resources = ::init() }
+    fn init -> (Resources::Error || memory::Error)!Self
+        var world: Self = { resources = ::init() }
+        errdefer world.deinit()
+
+        const resources = Parameter(Resources)::init(&world)
+        const storage = StorageState::init()
+        try resources.add_owned(&storage)
+        return world
 
 
 instance Deinit(World)
