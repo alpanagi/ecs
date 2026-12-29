@@ -32,7 +32,7 @@ test "reuses the same archetype regardless of component order"
 
     const first = try storage.get_or_create_archetype([Health, Visibility])
     const components: [Health, Visibility] = { { points = 42 }, { is_visible = true } }
-    const index = try first.add_owned(&components)
+    const index = try first.add_owned({ index = 0, generation = 0 }, &components)
 
     const second = try storage.get_or_create_archetype([Visibility, Health])
     try expect(first == second)
@@ -45,8 +45,8 @@ test "creates separate archetypes for different component sets"
 
     const health = try storage.get_or_create_archetype([Health])
     const components: [Health] = { { points = 42 } }
-    _ = try health.add_owned(&components)
+    _ = try health.add_owned({ index = 0, generation = 0 }, &components)
 
     const visibility = try storage.get_or_create_archetype([Visibility])
-    try expect(visibility.entity_count == 0)
+    try expect(visibility.entity_count() == 0)
     try expect(storage.archetypes.length() == 2)

@@ -1,4 +1,4 @@
 struct EntityLocation
     generation: usize
     archetype_key: const(*[]u8)
-    archetype_index: usize
+    index: usize

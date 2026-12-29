@@ -21,12 +21,12 @@ inline struct Entities
         try self.state.entity_locations.append({
             generation = entity.generation,
             archetype_key = reflection::name(SortedArchetype(Types)),
-            archetype_index = 0,
+            index = 0,
         })
         errdefer _ = self.state.entity_locations.pop()
 
         const entity_locations = self.state.entity_locations.view_as(*[]EntityLocation)
-        entity_locations[entity.index].archetype_index = try archetype.add_owned(components)
+        entity_locations[entity.index].index = try archetype.add_owned(entity, components)
         return entity
 
 
