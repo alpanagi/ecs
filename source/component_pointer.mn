@@ -1,0 +1,9 @@
+import mn::reflection::{ self, Tuple }
+
+
+fn ComponentPointers(type Components: Tuple) -> type
+    var pointers: type = []
+    comptime for index in 0..reflection::length(Components)
+        const T = Components[index]
+        pointers = reflection::join(pointers, [*T])
+    return pointers
