@@ -1,3 +1,4 @@
+import mn
 import mn::convert::View
 import mn::memory
 import mn::reflection::{ self, Tuple }
@@ -28,6 +29,22 @@ inline struct Entities
         const entity_locations = self.state.entity_locations.view_as(*[]EntityLocation)
         entity_locations[entity.index].index = try archetype.add_owned(entity, components)
         return entity
+
+
+    fn despawn(self: Self, entity: Entity)
+        const entity_locations = self.state.entity_locations.view_as(*[]EntityLocation)
+        if (entity.index >= entity_locations.length) return
+
+        const location = &entity_locations[entity.index]
+        if (location.generation != entity.generation) return
+
+        const table = self.state.archetypes.get(&location.archetype_key) orelse return
+        self.state.free_entity_indices.append(entity.index) catch mn::panic("out of memory")
+        if table.remove(table.value, location.index, memory::allocator()) as moved
+            entity_locations[moved].index = location.index
+
+        location.generation += 1
+        location.archetype_key = {}
 
 
 instance Parameter(Entities)

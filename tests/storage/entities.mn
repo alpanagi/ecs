@@ -59,6 +59,53 @@ test "tracks entity locations across archetypes"
     try expect(archetype.components(third_location.index, [Health])[0].points == 42)
 
 
+test "updates the moved entity's location after despawning"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const injured: [Health] = { { points = 10 } }
+    const healthy: [Health] = { { points = 42 } }
+    const first = try entities.spawn_owned(&injured)
+    const second = try entities.spawn_owned(&healthy)
+    const archetype = try entities.state.get_or_create_archetype([Health])
+
+    entities.despawn(first)
+
+    try expect(archetype.entity_count() == 1)
+    try expect(archetype.components(0, [Health])[0].points == 42)
+    const entity_locations = entities.state.entity_locations.view_as(const(*[]EntityLocation))
+    try expect(entity_locations[second.index].index == 0)
+
+    entities.despawn(second)
+    try expect(archetype.entity_count() == 0)
+    const free_indices = entities.state.free_entity_indices.view_as(const(*[]usize))
+    try expect(free_indices.length == 2)
+    try expect(free_indices[0] == first.index and free_indices[1] == second.index)
+
+
+test "ignores stale and out-of-range entity handles"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const empty: [] = {}
+    const entity = try entities.spawn_owned(&empty)
+    const archetype = try entities.state.get_or_create_archetype([])
+
+    entities.despawn({ index = entity.index, generation = entity.generation + 1 })
+    entities.despawn({ index = entity.index + 1, generation = entity.generation })
+    try expect(archetype.entity_count() == 1)
+    try expect(entities.state.free_entity_indices.length() == 0)
+
+    entities.despawn(entity)
+    entities.despawn(entity)
+    try expect(archetype.entity_count() == 0)
+    try expect(entities.state.free_entity_indices.length() == 1)
+    const entity_locations = entities.state.entity_locations.view_as(const(*[]EntityLocation))
+    try expect(entity_locations[entity.index].generation == entity.generation + 1)
+
+
 test "rolls back the entity location when component insertion fails"
     var world = try World::init()
     defer world.deinit()

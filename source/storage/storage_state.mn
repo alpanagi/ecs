@@ -11,9 +11,14 @@ import storage::sorted_archetype::SortedArchetype
 struct StorageState
     archetypes: HashMap(const(*[]u8), ArchetypeVTable)
     entity_locations: ArrayList(EntityLocation)
+    free_entity_indices: ArrayList(usize)
 
     fn init -> Self
-        return { archetypes = ::init(), entity_locations = ::init() }
+        return {
+            archetypes = ::init(),
+            entity_locations = ::init(),
+            free_entity_indices = ::init(),
+        }
 
 
     fn get_or_create_archetype(self: *Self, type Types: Tuple) -> memory::Error!*SortedArchetype(Types)
@@ -31,6 +36,7 @@ struct StorageState
 instance Deinit(StorageState)
 
     fn deinit(storage: *StorageState)
+        storage.free_entity_indices.deinit()
         storage.entity_locations.deinit()
         for *table in storage.archetypes.values()
             table.destroy(table.value, memory::allocator())
