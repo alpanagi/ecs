@@ -106,6 +106,49 @@ test "ignores stale and out-of-range entity handles"
     try expect(entity_locations[entity.index].generation == entity.generation + 1)
 
 
+test "reuses a despawned entity's index with the next generation"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const empty: [] = {}
+    const original = try entities.spawn_owned(&empty)
+    const injured: [Health] = { { points = 10 } }
+    _ = try entities.spawn_owned(&injured)
+    entities.despawn(original)
+
+    const healthy: [Health] = { { points = 42 } }
+    const replacement = try entities.spawn_owned(&healthy)
+    try expect(replacement.index == original.index)
+    try expect(replacement.generation == original.generation + 1)
+
+    const archetype = try entities.state.get_or_create_archetype([Health])
+    entities.despawn(original)
+    try expect(archetype.entity_count() == 2)
+
+    entities.despawn(replacement)
+    try expect(archetype.entity_count() == 1)
+    try expect(archetype.components(0, [Health])[0].points == 10)
+
+
+test "keeps the free index available when component insertion fails"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const empty: [] = {}
+    const original = try entities.spawn_owned(&empty)
+    entities.despawn(original)
+
+    const components: [Health] = { { points = 42 } }
+    with memory::allocate = fail_health_allocation
+    try expect(entities.spawn_owned(&components) == memory::Error::OutOfMemory)
+
+    const replacement = try entities.spawn_owned(&empty)
+    try expect(replacement.index == original.index)
+    try expect(replacement.generation == original.generation + 1)
+
+
 test "rolls back the entity location when component insertion fails"
     var world = try World::init()
     defer world.deinit()

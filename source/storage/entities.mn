@@ -17,11 +17,24 @@ inline struct Entities
 
     fn(type Types: Tuple) spawn_owned(self: Self, components: const(*Types)) -> memory::Error!Entity
         const archetype = try self.state.get_or_create_archetype(Types)
-        const entity: Entity = { index = self.state.entity_locations.length(), generation = 0 }
+        const archetype_key = reflection::name(SortedArchetype(Types))
 
+        const free_entity_indices = self.state.free_entity_indices.view_as(const(*[]usize))
+        if free_entity_indices.length > 0
+            const index = free_entity_indices[free_entity_indices.length - 1]
+            const entity_locations = self.state.entity_locations.view_as(*[]EntityLocation)
+            const location = &entity_locations[index]
+            const entity: Entity = { index, generation = location.generation }
+
+            location.index = try archetype.add_owned(entity, components)
+            location.archetype_key = archetype_key
+            _ = self.state.free_entity_indices.pop()
+            return entity
+
+        const entity: Entity = { index = self.state.entity_locations.length(), generation = 0 }
         try self.state.entity_locations.append({
             generation = entity.generation,
-            archetype_key = reflection::name(SortedArchetype(Types)),
+            archetype_key,
             index = 0,
         })
         errdefer _ = self.state.entity_locations.pop()
