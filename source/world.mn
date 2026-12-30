@@ -1,13 +1,13 @@
 import mn::container::HashMap
 import mn::memory::{ self, Box, Deinit }
 
-import parameter::Parameter
-import resources::Resources
+import parameter::{ Parameter, Resources }
+import resource_id::ResourceId
 import storage::storage_state::StorageState
 
 
 struct World
-    resources: HashMap(const(*[]u8), Box)
+    resources: HashMap(ResourceId, Box)
 
     fn init -> (Resources::Error || memory::Error)!Self
         var world: Self = { resources = ::init() }

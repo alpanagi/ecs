@@ -5,9 +5,8 @@ import mn::reflection::{ self, Tuple }
 
 import component::Component
 import component_id::ComponentId
-import component_pointer::ComponentPointers
-import parameter::Parameter
-import resource::Resource
+import entity_view::EntityView
+import parameter::{ Parameter, Resource }
 import storage::entity::Entity
 import storage::entity_location::EntityLocation
 import storage::sorted_archetype::SortedArchetype
@@ -67,7 +66,7 @@ inline struct Entities
         location.archetype_key = {}
 
 
-    fn components(self: Self, entity: Entity, type Types: Tuple) -> Error!ComponentPointers(Types)
+    fn components(self: Self, entity: Entity, type Types: Tuple) -> Error!EntityView(Types)
         const entity_locations = self.state.entity_locations.view_as(const(*[]EntityLocation))
         if (entity.index >= entity_locations.length) return Error::InvalidEntity
 
@@ -84,7 +83,7 @@ inline struct Entities
         if !table.components(table.value, location.index, &ids, &pointers)
             return Error::MissingComponent
 
-        var components: ComponentPointers(Types) = undefined
+        var components: EntityView(Types) = undefined
         comptime for index in 0..count
             const T = Types[index]
             components[index] = mn::cast(*T, pointers[index])

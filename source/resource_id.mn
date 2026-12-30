@@ -1,0 +1,21 @@
+import mn::compare::Equal
+import mn::hash::Hash
+import mn::reflection
+
+
+inline struct ResourceId
+    value: u64
+
+    comptime fn init(type T) -> Self
+        const name = reflection::name(T)
+        return { value = name.hash() }
+
+
+instance Hash(ResourceId)
+    fn hash(id: const(*ResourceId)) -> u64
+        return id.value
+
+
+instance Equal(ResourceId)
+    fn equal(one: const(*ResourceId), two: const(*ResourceId)) -> bool
+        return one.value == two.value

@@ -6,7 +6,7 @@ import mn::reflection::{ self, Tuple }
 
 import component::Component
 import component_id::ComponentId
-import component_pointer::ComponentPointers
+import entity_view::EntityView
 import storage::component_storage::ComponentStorage
 import storage::entity::Entity
 
@@ -78,8 +78,8 @@ fn Archetype(type Components: Tuple) -> type
             return indices
 
 
-        fn components(self: *Self, index: usize, type Types: Tuple) -> ComponentPointers(Types)
-            var pointers: ComponentPointers(Types) = undefined
+        fn components(self: *Self, index: usize, type Types: Tuple) -> EntityView(Types)
+            var pointers: EntityView(Types) = undefined
             comptime for pointer_index in 0..reflection::length(Types)
                 const T = Types[pointer_index]
                 const component_index = find_component_index(Components, T)

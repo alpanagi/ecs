@@ -1,5 +1,0 @@
-import world::World
-
-
-typeclass Parameter(type T)
-    fn init(world: *World) -> T

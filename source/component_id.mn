@@ -5,7 +5,7 @@ import mn::hash::Hash
 inline struct ComponentId
     value: u64
 
-    fn init(comptime value: u64) -> Self
+    inline fn init(comptime value: u64) -> Self
         return { value }
 
 

@@ -5,6 +5,6 @@ import component_id::ComponentId
 
 
 typeclass Component(type T)
-    fn id -> ComponentId
+    comptime fn id -> ComponentId
         const name = reflection::name(T)
         return ComponentId::init(name.hash())

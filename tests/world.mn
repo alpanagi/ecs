@@ -1,9 +1,7 @@
 import mn::memory::{ Box, Deinit }
-import mn::reflection
 import mn::test::expect
 
-import parameter::Parameter
-import resources::Resources
+import parameter::{ Parameter, Resource, Resources }
 import storage::storage_state::StorageState
 import world::World
 
@@ -27,4 +25,4 @@ test "deinit: releases boxed resources"
     const clock: Clock = { ticks = 42 }
     var box = try Box::init(clock)
     errdefer box.deinit()
-    _ = try world.resources.put(reflection::name(Clock), box)
+    _ = try world.resources.put(Resource(Clock)::id(), box)

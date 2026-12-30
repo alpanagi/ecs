@@ -1,0 +1,8 @@
+public import parameter::entities::Entities
+public import parameter::resource::Resource
+public import parameter::resources::Resources
+import world::World
+
+
+typeclass Parameter(type T)
+    fn init(world: *World) -> T

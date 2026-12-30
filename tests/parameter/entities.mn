@@ -4,8 +4,7 @@ import mn::memory::{ self, Deinit }
 import mn::test::{ Error, expect }
 
 import component::Component
-import parameter::Parameter
-import storage::entities::Entities
+import parameter::{ Entities, Parameter }
 import storage::entity::Entity
 import storage::entity_location::EntityLocation
 import world::World

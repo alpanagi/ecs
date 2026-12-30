@@ -1,11 +1,10 @@
 import mn
+import mn::hash::Hash
 import mn::memory::{ self, Box, Deinit }
 import mn::reflection
 import mn::test::{ Error, expect }
 
-import parameter::Parameter
-import resource::Resource
-import resources::Resources
+import parameter::{ Parameter, Resource, Resources }
 import world::World
 
 
@@ -25,6 +24,11 @@ instance Deinit(Counter)
 fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
     if (T == Box) return memory::Error::OutOfMemory
     else return memory::allocate(T, count)
+
+
+test "id: returns the hash of the resource type name"
+    const name = reflection::name(Score)
+    try expect(Resource(Score)::id().value == name.hash())
 
 
 test "add_owned: transfers resource ownership to the world"
@@ -54,8 +58,8 @@ test "add_owned: rejects a duplicate resource without replacing the original"
     defer duplicate.deinit()
     try expect(resources.add_owned(&duplicate) == Resources::Error::DuplicateResource)
 
-    const name = reflection::name(Counter)
-    const box = world.resources.get(&name) orelse return Error::Failed
+    const id = Resource(Counter)::id()
+    const box = world.resources.get(&id) orelse return Error::Failed
     try expect(mn::cast(*Counter, box.value).deinit_calls == &original_calls)
     try expect(original_calls == 0 and duplicate_calls == 0)
 
