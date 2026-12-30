@@ -77,14 +77,15 @@ test "moves the last component into the removed component's place"
     try expect(first.x == 0 and first.y == 1)
 
 
-test "releases component-owned memory through the stored callback"
+test "releases only the remaining components when storage is deinitialized"
     var storage = ComponentStorage::init(Inventory)
     defer storage.deinit()
     try expect(storage.id.value == Component(Inventory)::id().value)
 
-    var inventory: Inventory = { items = try memory::allocate(u8, 4) }
-    errdefer inventory.deinit()
-    try storage.append(&inventory)
+    for size in 1..4
+        var inventory: Inventory = { items = try memory::allocate(u8, size) }
+        errdefer inventory.deinit()
+        try storage.append(&inventory)
 
     storage.deinit_component(storage.component(0), memory::allocator())
     _ = storage.swap_remove(0)

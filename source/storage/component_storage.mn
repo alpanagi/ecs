@@ -79,4 +79,6 @@ struct ComponentStorage
 instance Deinit(ComponentStorage)
 
     fn deinit(storage: *ComponentStorage)
+        for index in 0..storage.count
+            storage.deinit_component(storage.component(index), memory::allocator())
         memory::free(storage.allocation)
