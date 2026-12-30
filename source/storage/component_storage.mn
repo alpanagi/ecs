@@ -38,6 +38,18 @@ struct ComponentStorage
         self.count += 1
 
 
+    fn swap_remove(self: *Self, index: usize) -> ?usize
+        const last_index = self.count - 1
+        self.count = last_index
+        if (index == last_index) return null
+
+        if self.size > 0
+            const start = index * self.size
+            const last = last_index * self.size
+            memory::copy(self.data[start..start + self.size], self.data[last..last + self.size])
+        return mn::some(last_index)
+
+
     fn component(self: *Self, index: usize) -> *void
         return mn::cast(*void, self.data.pointer + index * self.size)
 

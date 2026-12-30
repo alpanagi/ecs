@@ -38,7 +38,26 @@ test "preserves component values and alignment as storage grows"
         try expect(position.x == index and position.y == index + 1)
 
 
-test "stores marker components without allocating"
+test "moves the last component into the removed component's place"
+    var storage = ComponentStorage::init(mn::size(Position), mn::alignment(Position))
+    defer storage.deinit()
+
+    for index in 0..3
+        const position: Position = { x = index, y = index + 1 }
+        try storage.append(&position)
+
+    try expect(storage.swap_remove(1) == some(2))
+    try expect(storage.count == 2)
+    const moved = mn::cast(*Position, storage.component(1))
+    try expect(moved.x == 2 and moved.y == 3)
+
+    try expect(storage.swap_remove(1) == null)
+    try expect(storage.count == 1)
+    const first = mn::cast(*Position, storage.component(0))
+    try expect(first.x == 0 and first.y == 1)
+
+
+test "stores and removes marker components without allocating"
     var storage = ComponentStorage::init(mn::size(Visible), mn::alignment(Visible))
     defer storage.deinit()
 
@@ -47,3 +66,6 @@ test "stores marker components without allocating"
     try storage.append(&visible)
     try storage.append(&visible)
     _ = mn::cast(*Visible, storage.component(1))
+
+    try expect(storage.swap_remove(0) == some(1))
+    try expect(storage.count == 1)
