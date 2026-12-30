@@ -1,0 +1,48 @@
+import mn
+import mn::memory::{ self, Deinit }
+
+const initial_capacity: usize = 8
+
+
+struct ComponentStorage
+    size: usize
+    alignment: usize
+    allocation: *[]u8
+    data: *[]u8
+    count: usize
+
+    fn init(size: usize, alignment: usize) -> Self
+        return { size, alignment, allocation = {}, data = {}, count = 0 }
+
+
+    fn append(self: *Self, component: const(*void)) -> memory::Error!void
+        if self.size == 0
+            self.count += 1
+            return
+
+        const start = self.count * self.size
+        const end = start + self.size
+        const source = mn::cast(const(*[many]u8), component)[0..self.size]
+        if end > self.data.length
+            const capacity = if (self.count == 0) initial_capacity else self.count * 2
+            const length = capacity * self.size
+            const allocation = try memory::allocate(u8, length + (self.alignment - 1))
+            const data = mn::align(allocation.pointer, self.alignment)[0..length]
+            memory::copy(data[..start], self.data[..start])
+            memory::copy(data[start..end], source)
+            memory::free(self.allocation)
+            self.allocation = allocation
+            self.data = data
+        else
+            memory::copy(self.data[start..end], source)
+        self.count += 1
+
+
+    fn component(self: *Self, index: usize) -> *void
+        return mn::cast(*void, self.data.pointer + index * self.size)
+
+
+instance Deinit(ComponentStorage)
+
+    fn deinit(storage: *ComponentStorage)
+        memory::free(storage.allocation)
