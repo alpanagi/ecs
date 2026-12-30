@@ -1,0 +1,21 @@
+import mn::compare::Equal
+import mn::hash::Hash
+
+
+inline struct ComponentId
+    value: u64
+
+    fn init(comptime value: u64) -> Self
+        return { value }
+
+
+instance Hash(ComponentId)
+
+    fn hash(id: const(*ComponentId)) -> u64
+        return id.value
+
+
+instance Equal(ComponentId)
+
+    fn equal(one: const(*ComponentId), two: const(*ComponentId)) -> bool
+        return one.value == two.value

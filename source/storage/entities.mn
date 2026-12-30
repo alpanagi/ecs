@@ -3,6 +3,9 @@ import mn::convert::View
 import mn::memory
 import mn::reflection::{ self, Tuple }
 
+import component::Component
+import component_id::ComponentId
+import component_pointer::ComponentPointers
 import parameter::Parameter
 import resource::Resource
 import storage::entity::Entity
@@ -14,6 +17,10 @@ import world::World
 
 inline struct Entities
     state: *StorageState
+
+    error Error
+        InvalidEntity
+        MissingComponent
 
     fn(type Types: Tuple) spawn_owned(self: Self, components: const(*Types)) -> memory::Error!Entity
         const archetype = try self.state.get_or_create_archetype(Types)
@@ -58,6 +65,30 @@ inline struct Entities
 
         location.generation += 1
         location.archetype_key = {}
+
+
+    fn components(self: Self, entity: Entity, type Types: Tuple) -> Error!ComponentPointers(Types)
+        const entity_locations = self.state.entity_locations.view_as(const(*[]EntityLocation))
+        if (entity.index >= entity_locations.length) return Error::InvalidEntity
+
+        const location = &entity_locations[entity.index]
+        if (location.generation != entity.generation) return Error::InvalidEntity
+
+        const table = self.state.archetypes.get(&location.archetype_key) orelse return Error::InvalidEntity
+        const count = reflection::length(Types)
+        var ids: [count]ComponentId = undefined
+        comptime for index in 0..count
+            ids[index] = Component(Types[index])::id()
+
+        var pointers: [count]*void = undefined
+        if !table.components(table.value, location.index, &ids, &pointers)
+            return Error::MissingComponent
+
+        var components: ComponentPointers(Types) = undefined
+        comptime for index in 0..count
+            const T = Types[index]
+            components[index] = mn::cast(*T, pointers[index])
+        return components
 
 
 instance Parameter(Entities)

@@ -1,10 +1,11 @@
 import mn
-import mn::container::ArrayList
+import mn::container::{ ArrayList, StaticHashMap }
 import mn::convert::View
 import mn::memory::{ self, Deinit }
 import mn::reflection::{ self, Tuple }
 
 import component::Component
+import component_id::ComponentId
 import component_pointer::ComponentPointers
 import storage::entity::Entity
 
@@ -71,6 +72,24 @@ fn Archetype(type Components: Tuple) -> type
             if (index == self.entity_count()) return null
             const entity_indices = self.entity_indices.view_as(const(*[]usize))
             return mn::some(entity_indices[index])
+
+
+        fn component_accessors -> StaticHashMap(
+            ComponentId,
+            *fn(*Self, usize) -> *void,
+            reflection::length(Components),
+        )
+            const count = reflection::length(Components)
+            var accessors = StaticHashMap(ComponentId, *fn(*Self, usize) -> *void, count)::init()
+            comptime for component_index in 0..count
+                const T = Components[component_index]
+
+                fn access(archetype: *Self, index: usize) -> *void
+                    const values = archetype.components_[component_index].view_as(*[]T)
+                    return &values[index]
+
+                _ = accessors.put(Component(T)::id(), &access) catch unreachable
+            return accessors
 
 
         fn components(self: *Self, index: usize, type Types: Tuple) -> ComponentPointers(Types)

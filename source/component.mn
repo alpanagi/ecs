@@ -1,1 +1,11 @@
+import mn::hash::Hash
+import mn::reflection
+
+import component_id::ComponentId
+
+
 typeclass Component(type T)
+
+    fn id -> ComponentId
+        const name = reflection::name(T)
+        return ComponentId::init(name.hash())

@@ -1,21 +1,37 @@
 import mn
 import mn::memory::{ self, Allocator, Deinit }
 
+import component_id::ComponentId
+
 
 struct ArchetypeVTable
     value: *void
     remove: *fn(*void, usize, *void) -> ?usize
+    components: *fn(*void, usize, const(*[]ComponentId), *[]*void) -> bool
     destroy: *fn(*void, *void)
 
     fn init(type T) -> memory::Error!Self
-        return Self::init_with(T, memory::allocator())
+        return Self::init_with(T, memory::allocator(), T::component_accessors())
 
 
-    private fn(type A: Allocator) init_with(type T, allocator: *A) -> memory::Error!Self
+    private fn(type A: Allocator, type Accessors) init_with(
+        type T,
+        allocator: *A,
+        comptime accessors: Accessors,
+    ) -> memory::Error!Self
         fn remove(data: *void, index: usize, allocator: *void) -> ?usize
             with mn::cast(*A, allocator)
             const archetype = mn::cast(*T, data)
             return archetype.remove(index)
+
+
+        fn components(data: *void, index: usize, ids: const(*[]ComponentId), pointers: *[]*void) -> bool
+            const archetype = mn::cast(*T, data)
+            for position in 0..ids.length
+                const accessor = accessors.get(&ids[position]) orelse return false
+                const access = accessor.*
+                pointers[position] = access(archetype, index)
+            return true
 
 
         fn destroy(data: *void, allocator: *void)
@@ -26,4 +42,4 @@ struct ArchetypeVTable
 
         const archetype = try allocator.create(T)
         archetype.* = T::init()
-        return { value = archetype, remove = &remove, destroy = &destroy }
+        return { value = archetype, remove = &remove, components = &components, destroy = &destroy }

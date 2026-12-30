@@ -6,6 +6,7 @@ import mn::test::{ Error, expect }
 import component::Component
 import parameter::Parameter
 import storage::entities::Entities
+import storage::entity::Entity
 import storage::entity_location::EntityLocation
 import world::World
 
@@ -15,6 +16,13 @@ struct Health
 
 
 instance Component(Health)
+
+
+struct Visibility
+    is_visible: bool
+
+
+instance Component(Visibility)
 
 
 fn fail_health_allocation(type T, count: usize) -> memory::Error!*[]T
@@ -84,7 +92,7 @@ test "updates the moved entity's location after despawning"
     try expect(free_indices[0] == first.index and free_indices[1] == second.index)
 
 
-test "ignores stale and out-of-range entity handles"
+test "rejects stale and out-of-range entity handles"
     var world = try World::init()
     defer world.deinit()
 
@@ -93,8 +101,10 @@ test "ignores stale and out-of-range entity handles"
     const entity = try entities.spawn_owned(&empty)
     const archetype = try entities.state.get_or_create_archetype([])
 
+    const out_of_range: Entity = { index = entity.index + 1, generation = entity.generation }
+    try expect(entities.components(out_of_range, [Health]) == Entities::Error::InvalidEntity)
     entities.despawn({ index = entity.index, generation = entity.generation + 1 })
-    entities.despawn({ index = entity.index + 1, generation = entity.generation })
+    entities.despawn(out_of_range)
     try expect(archetype.entity_count() == 1)
     try expect(entities.state.free_entity_indices.length() == 0)
 
@@ -121,6 +131,7 @@ test "reuses a despawned entity's index with the next generation"
     const replacement = try entities.spawn_owned(&healthy)
     try expect(replacement.index == original.index)
     try expect(replacement.generation == original.generation + 1)
+    try expect(entities.components(original, [Health]) == Entities::Error::InvalidEntity)
 
     const archetype = try entities.state.get_or_create_archetype([Health])
     entities.despawn(original)
@@ -129,6 +140,26 @@ test "reuses a despawned entity's index with the next generation"
     entities.despawn(replacement)
     try expect(archetype.entity_count() == 1)
     try expect(archetype.components(0, [Health])[0].points == 10)
+
+
+test "returns MissingComponent if the entity lacks a requested component"
+    var world = try World::init()
+    defer world.deinit()
+
+    const entities = Parameter(Entities)::init(&world)
+    const injured: [Health] = { { points = 10 } }
+    const first = try entities.spawn_owned(&injured)
+    const components: [Health, Visibility] = { { points = 10 }, { is_visible = true } }
+    const second = try entities.spawn_owned(&components)
+
+    try expect(entities.components(first, [Health, Visibility]) == Entities::Error::MissingComponent)
+
+    const { health } = try entities.components(second, [Health])
+    health.points = 42
+
+    const { visibility, health } = try entities.components(second, [Visibility, Health])
+    try expect(visibility.is_visible)
+    try expect(health.points == 42)
 
 
 test "keeps the free index available when component insertion fails"
