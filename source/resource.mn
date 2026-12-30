@@ -13,7 +13,6 @@ fn Resource(type T) -> type
 
 
 instance(type T) Parameter(Resource(T))
-
     fn init(world: *World) -> Resource(T)
         const resources = Parameter(Resources)::init(world)
         if (resources.resource(T) as resource) return { value = resource }

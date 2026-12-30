@@ -21,25 +21,25 @@ struct Velocity
 instance Component(Velocity)
 
 
-test "returns the same archetype for any ordering of the same components"
+test "SortedArchetype: returns the same archetype for any ordering of the same components"
     const PositionFirst = SortedArchetype([Position, Velocity])
     const VelocityFirst = SortedArchetype([Velocity, Position])
     try expect(PositionFirst == VelocityFirst)
 
 
-test "returns an archetype with components sorted by type name"
+test "SortedArchetype: returns an archetype with components sorted by type name"
     const Actual = SortedArchetype([Velocity, Position])
     const Expected = Archetype([Position, Velocity])
     try expect(Actual == Expected)
 
 
-test "returns different archetypes for different component sets"
+test "SortedArchetype: returns different archetypes for different component sets"
     const PositionOnly = SortedArchetype([Position])
     const VelocityOnly = SortedArchetype([Velocity])
     try expect(PositionOnly != VelocityOnly)
 
 
-test "returns an empty archetype for an empty tuple"
+test "SortedArchetype: returns an empty archetype for an empty tuple"
     const Actual = SortedArchetype([])
     const Expected = Archetype([])
     try expect(Actual == Expected)

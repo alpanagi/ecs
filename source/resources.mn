@@ -35,6 +35,5 @@ struct Resources
 
 
 instance Parameter(Resources)
-
     fn init(world: *World) -> Resources
         return { map = &world.resources }

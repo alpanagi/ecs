@@ -30,17 +30,11 @@ instance Component(Inventory)
 
 
 instance Deinit(Inventory)
-
     fn deinit(inventory: *Inventory)
         inventory.items.deinit()
 
 
-fn fail_visibility_insertion(storage: *ComponentStorage, component: const(*void)) -> memory::Error!void
-    if (storage.id.value == Component(Visibility)::id().value) return memory::Error::OutOfMemory
-    return storage.append(component)
-
-
-test "initializes empty storage for each component type"
+test "init: initializes empty storage for each component type"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
@@ -50,7 +44,7 @@ test "initializes empty storage for each component type"
         try expect(storage.count == 0)
 
 
-test "releases memory managed by stored components"
+test "deinit: releases memory managed by stored components"
     var archetype = Archetype([Inventory])::init()
     defer archetype.deinit()
 
@@ -62,14 +56,14 @@ test "releases memory managed by stored components"
     _ = try archetype.add_owned({ index = 0, generation = 0 }, &components)
 
 
-test "initializes an archetype without components"
+test "init: initializes an archetype without components"
     var archetype = Archetype([])::init()
     defer archetype.deinit()
 
     try expect(archetype.components_.length == 0)
 
 
-test "stores components in archetype order"
+test "add_owned: stores components in archetype order"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
@@ -87,7 +81,7 @@ test "stores components in archetype order"
     try expect(health.points == 17 and !visibility.is_visible)
 
 
-test "assigns consecutive indices to entities without components"
+test "add_owned: assigns consecutive indices to entities without components"
     var archetype = Archetype([])::init()
     defer archetype.deinit()
 
@@ -96,7 +90,7 @@ test "assigns consecutive indices to entities without components"
     try expect(try archetype.add_owned({ index = 12, generation = 0 }, &components) == 1)
 
 
-test "moves the last entity into the removed entity's place"
+test "remove: moves the last entity into the removed entity's place"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
@@ -122,7 +116,7 @@ test "moves the last entity into the removed entity's place"
     try expect(health.points == 20 and !visibility.is_visible)
 
 
-test "releases only the removed entity's components"
+test "remove: releases only the removed entity's components"
     var archetype = Archetype([Inventory])::init()
     defer archetype.deinit()
 
@@ -145,7 +139,7 @@ test "releases only the removed entity's components"
     try expect(archetype.components_[0].count == 0)
 
 
-test "removes an entity without components"
+test "remove: removes an entity without components"
     var archetype = Archetype([])::init()
     defer archetype.deinit()
 
@@ -155,7 +149,7 @@ test "removes an entity without components"
     try expect(archetype.entity_count() == 0)
 
 
-test "returns an entity's components in the requested order"
+test "components: returns an entity's components in the requested order"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
@@ -169,7 +163,7 @@ test "returns an entity's components in the requested order"
     try expect(health.points == 20)
 
 
-test "returns mutable pointers to the requested components"
+test "components: returns mutable pointers to the requested components"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
@@ -181,7 +175,11 @@ test "returns mutable pointers to the requested components"
     try expect(archetype.components(index, [Visibility])[0].is_visible)
 
 
-test "rolls back a failed insertion without freeing the caller's components"
+test "add_owned: rolls back a failed insertion without freeing the caller's components"
+    fn fail_visibility_insertion(storage: *ComponentStorage, component: const(*void)) -> memory::Error!void
+        if (storage.id.value == Component(Visibility)::id().value) return memory::Error::OutOfMemory
+        return storage.append(component)
+
     var archetype = Archetype([Inventory, Visibility])::init()
     defer archetype.deinit()
 

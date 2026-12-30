@@ -98,7 +98,6 @@ private fn find_component_index(type Components: Tuple, type T: Component) -> ?u
 
 
 instance(type Components: Tuple) Deinit(Archetype(Components))
-
     fn deinit(archetype: *Archetype(Components))
         archetype.entity_indices.deinit()
         for *storage in &archetype.components_

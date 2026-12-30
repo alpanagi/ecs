@@ -18,13 +18,8 @@ struct Counter
 
 
 instance Deinit(Counter)
-
     fn deinit(counter: *Counter)
         counter.deinit_calls.* += 1
-
-
-fn award_point(score: Resource(Score))
-    score.value.points += 1
 
 
 fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
@@ -32,7 +27,7 @@ fn fail_map_allocation(type T, count: usize) -> memory::Error!*[]T
     else return memory::allocate(T, count)
 
 
-test "transfers resource ownership to the world"
+test "add_owned: transfers resource ownership to the world"
     var world = try World::init()
 
     const resources = Parameter(Resources)::init(&world)
@@ -44,7 +39,7 @@ test "transfers resource ownership to the world"
     try expect(calls == 1)
 
 
-test "rejects a duplicate resource without replacing the original"
+test "add_owned: rejects a duplicate resource without replacing the original"
     var world = try World::init()
     defer world.deinit()
 
@@ -65,7 +60,7 @@ test "rejects a duplicate resource without replacing the original"
     try expect(original_calls == 0 and duplicate_calls == 0)
 
 
-test "rolls back a failed insertion without freeing the caller's resource"
+test "add_owned: rolls back a failed insertion without freeing the caller's resource"
     var world: World = { resources = ::init() }
     defer world.deinit()
 
@@ -80,7 +75,7 @@ test "rolls back a failed insertion without freeing the caller's resource"
     try expect(calls == 0)
 
 
-test "returns a mutable pointer to the registered resource"
+test "resource: returns a mutable pointer to the registered resource"
     var world = try World::init()
     defer world.deinit()
 
@@ -95,7 +90,7 @@ test "returns a mutable pointer to the registered resource"
     try expect(updated.points == 15)
 
 
-test "returns null for an unregistered resource type"
+test "resource: returns null for an unregistered resource type"
     var world = try World::init()
     defer world.deinit()
 
@@ -106,7 +101,7 @@ test "returns null for an unregistered resource type"
     try expect(resources.resource(Counter) == null)
 
 
-test "releases only the removed resource"
+test "remove: releases only the removed resource"
     var world = try World::init()
     defer world.deinit()
 
@@ -126,7 +121,7 @@ test "releases only the removed resource"
     try expect(stored.points == 10)
 
 
-test "ignores repeated removal of the same resource"
+test "remove: ignores repeated removal of the same resource"
     var world = try World::init()
     defer world.deinit()
 
@@ -141,7 +136,10 @@ test "ignores repeated removal of the same resource"
     try expect(calls == 1)
 
 
-test "updates the stored resource through a system parameter"
+test "init: updates the stored resource through a system parameter"
+    fn award_point(score: Resource(Score))
+        score.value.points += 1
+
     var world = try World::init()
     defer world.deinit()
 

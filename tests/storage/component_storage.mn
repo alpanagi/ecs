@@ -28,7 +28,6 @@ instance Component(Inventory)
 
 
 instance Deinit(Inventory)
-
     fn deinit(inventory: *Inventory)
         memory::free(inventory.items)
 
@@ -37,7 +36,7 @@ fn fail_allocation(type T, _: usize) -> memory::Error!*[]T
     return memory::Error::OutOfMemory
 
 
-test "preserves component values and alignment as storage grows"
+test "append: preserves component values and alignment as storage grows"
     var arena = memory::Arena(_)::init(memory::allocator())
     defer arena.deinit()
 
@@ -58,7 +57,7 @@ test "preserves component values and alignment as storage grows"
         try expect(position.x == index and position.y == index + 1)
 
 
-test "moves the last component into the removed component's place"
+test "swap_remove: moves the last component into the removed component's place"
     var storage = ComponentStorage::init(Position)
     defer storage.deinit()
 

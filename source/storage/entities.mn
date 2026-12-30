@@ -92,7 +92,6 @@ inline struct Entities
 
 
 instance Parameter(Entities)
-
     fn init(world: *World) -> Entities
         const storage = Parameter(Resource(StorageState))::init(world)
         return { state = storage.value }

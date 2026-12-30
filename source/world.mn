@@ -20,7 +20,6 @@ struct World
 
 
 instance Deinit(World)
-
     fn deinit(world: *World)
         for *resource in world.resources.values()
             resource.deinit()

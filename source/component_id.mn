@@ -10,12 +10,10 @@ inline struct ComponentId
 
 
 instance Hash(ComponentId)
-
     fn hash(id: const(*ComponentId)) -> u64
         return id.value
 
 
 instance Equal(ComponentId)
-
     fn equal(one: const(*ComponentId), two: const(*ComponentId)) -> bool
         return one.value == two.value

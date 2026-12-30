@@ -29,19 +29,18 @@ instance Component(Inventory)
 
 
 instance Deinit(Inventory)
-
     fn deinit(inventory: *Inventory)
         inventory.items.deinit()
 
 
-test "initializes storage without archetypes"
+test "init: initializes storage without archetypes"
     var storage = StorageState::init()
     defer storage.deinit()
 
     try expect(storage.archetypes.length() == 0)
 
 
-test "reuses the same archetype regardless of component order"
+test "get_or_create_archetype: reuses the same archetype regardless of component order"
     var storage = StorageState::init()
     defer storage.deinit()
 
@@ -54,7 +53,7 @@ test "reuses the same archetype regardless of component order"
     try expect(second.components(index, [Health])[0].points == 42)
 
 
-test "creates separate archetypes for different component sets"
+test "get_or_create_archetype: creates separate archetypes for different component sets"
     var storage = StorageState::init()
     defer storage.deinit()
 
@@ -67,7 +66,7 @@ test "creates separate archetypes for different component sets"
     try expect(storage.archetypes.length() == 2)
 
 
-test "removes entities from different archetypes through the storage map"
+test "remove: removes entities from different archetypes through the storage map"
     var storage = StorageState::init()
     defer storage.deinit()
 

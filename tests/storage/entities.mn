@@ -30,7 +30,7 @@ fn fail_component_allocation(type T, count: usize) -> memory::Error!*[]T
     else return memory::allocate(T, count)
 
 
-test "tracks entity locations across archetypes"
+test "spawn_owned: tracks entity locations across archetypes"
     var world = try World::init()
     defer world.deinit()
 
@@ -67,7 +67,7 @@ test "tracks entity locations across archetypes"
     try expect(archetype.components(third_location.index, [Health])[0].points == 42)
 
 
-test "updates the moved entity's location after despawning"
+test "despawn: updates the moved entity's location after despawning"
     var world = try World::init()
     defer world.deinit()
 
@@ -142,7 +142,7 @@ test "reuses a despawned entity's index with the next generation"
     try expect(archetype.components(0, [Health])[0].points == 10)
 
 
-test "returns MissingComponent if the entity lacks a requested component"
+test "components: returns MissingComponent if the entity lacks a requested component"
     var world = try World::init()
     defer world.deinit()
 
@@ -162,7 +162,7 @@ test "returns MissingComponent if the entity lacks a requested component"
     try expect(health.points == 42)
 
 
-test "keeps the free index available when component insertion fails"
+test "spawn_owned: keeps the free index available when component insertion fails"
     var world = try World::init()
     defer world.deinit()
 
@@ -180,7 +180,7 @@ test "keeps the free index available when component insertion fails"
     try expect(replacement.generation == original.generation + 1)
 
 
-test "rolls back the entity location when component insertion fails"
+test "spawn_owned: rolls back the entity location when component insertion fails"
     var world = try World::init()
     defer world.deinit()
 

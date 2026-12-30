@@ -34,7 +34,6 @@ struct StorageState
 
 
 instance Deinit(StorageState)
-
     fn deinit(storage: *StorageState)
         storage.free_entity_indices.deinit()
         storage.entity_locations.deinit()

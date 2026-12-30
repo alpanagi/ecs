@@ -12,7 +12,7 @@ struct Clock
     ticks: u64
 
 
-test "registers storage as a resource"
+test "init: registers storage as a resource"
     var world = try World::init()
     defer world.deinit()
 
@@ -20,7 +20,7 @@ test "registers storage as a resource"
     try expect(resources.resource(StorageState) != null)
 
 
-test "releases boxed resources"
+test "deinit: releases boxed resources"
     var world = try World::init()
     defer world.deinit()
 
