@@ -2,6 +2,7 @@ import mn
 import mn::memory::{ self, Deinit }
 import mn::test::expect
 
+import component::Component
 import storage::component_storage::ComponentStorage
 
 
@@ -10,7 +11,26 @@ struct Position
     y: usize
 
 
+instance Component(Position)
+
+
 struct Visible
+
+
+instance Component(Visible)
+
+
+struct Inventory
+    items: *[]u8
+
+
+instance Component(Inventory)
+
+
+instance Deinit(Inventory)
+
+    fn deinit(inventory: *Inventory)
+        memory::free(inventory.items)
 
 
 fn fail_allocation(type T, _: usize) -> memory::Error!*[]T
@@ -24,7 +44,7 @@ test "preserves component values and alignment as storage grows"
     with &arena
     _ = try memory::allocate(u8, 1)
 
-    var storage = ComponentStorage::init(mn::size(Position), mn::alignment(Position))
+    var storage = ComponentStorage::init(Position)
     defer storage.deinit()
 
     for index in 0..32
@@ -39,7 +59,7 @@ test "preserves component values and alignment as storage grows"
 
 
 test "moves the last component into the removed component's place"
-    var storage = ComponentStorage::init(mn::size(Position), mn::alignment(Position))
+    var storage = ComponentStorage::init(Position)
     defer storage.deinit()
 
     for index in 0..3
@@ -57,8 +77,21 @@ test "moves the last component into the removed component's place"
     try expect(first.x == 0 and first.y == 1)
 
 
+test "releases component-owned memory through the stored callback"
+    var storage = ComponentStorage::init(Inventory)
+    defer storage.deinit()
+    try expect(storage.id.value == Component(Inventory)::id().value)
+
+    var inventory: Inventory = { items = try memory::allocate(u8, 4) }
+    errdefer inventory.deinit()
+    try storage.append(&inventory)
+
+    storage.deinit_component(storage.component(0), memory::allocator())
+    _ = storage.swap_remove(0)
+
+
 test "stores and removes marker components without allocating"
-    var storage = ComponentStorage::init(mn::size(Visible), mn::alignment(Visible))
+    var storage = ComponentStorage::init(Visible)
     defer storage.deinit()
 
     const visible: Visible = {}

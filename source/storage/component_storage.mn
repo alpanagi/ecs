@@ -1,18 +1,40 @@
 import mn
-import mn::memory::{ self, Deinit }
+import mn::memory::{ self, Allocator, Deinit }
+
+import component::Component
+import component_id::ComponentId
 
 const initial_capacity: usize = 8
 
 
 struct ComponentStorage
+    id: ComponentId
     size: usize
     alignment: usize
     allocation: *[]u8
     data: *[]u8
     count: usize
+    deinit_component: *fn(*void, *void)
 
-    fn init(size: usize, alignment: usize) -> Self
-        return { size, alignment, allocation = {}, data = {}, count = 0 }
+    fn init(type T: Component) -> Self
+        return Self::init_with(T, memory::allocator())
+
+
+    private fn(type A: Allocator) init_with(type T: Component, _: *A) -> Self
+        fn deinit_component(data: *void, allocator: *void)
+            with mn::cast(*A, allocator)
+            const component = mn::cast(*T, data)
+            Deinit::deinit(component)
+
+        return {
+            id = Component(T)::id(),
+            size = mn::size(T),
+            alignment = mn::alignment(T),
+            allocation = {},
+            data = {},
+            count = 0,
+            deinit_component = &deinit_component,
+        }
 
 
     fn append(self: *Self, component: const(*void)) -> memory::Error!void
