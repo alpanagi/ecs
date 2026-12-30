@@ -25,8 +25,8 @@ struct Visibility
 instance Component(Visibility)
 
 
-fn fail_health_allocation(type T, count: usize) -> memory::Error!*[]T
-    if (T == Health) return memory::Error::OutOfMemory
+fn fail_component_allocation(type T, count: usize) -> memory::Error!*[]T
+    if (T == u8) return memory::Error::OutOfMemory
     else return memory::allocate(T, count)
 
 
@@ -172,7 +172,7 @@ test "keeps the free index available when component insertion fails"
     entities.despawn(original)
 
     const components: [Health] = { { points = 42 } }
-    with memory::allocate = fail_health_allocation
+    with memory::allocate = fail_component_allocation
     try expect(entities.spawn_owned(&components) == memory::Error::OutOfMemory)
 
     const replacement = try entities.spawn_owned(&empty)
@@ -187,6 +187,6 @@ test "rolls back the entity location when component insertion fails"
     const entities = Parameter(Entities)::init(&world)
     const components: [Health] = { { points = 42 } }
 
-    with memory::allocate = fail_health_allocation
+    with memory::allocate = fail_component_allocation
     try expect(entities.spawn_owned(&components) == memory::Error::OutOfMemory)
     try expect(entities.state.entity_locations.length() == 0)

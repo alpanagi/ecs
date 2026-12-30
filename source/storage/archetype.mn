@@ -7,28 +7,24 @@ import mn::reflection::{ self, Tuple }
 import component::Component
 import component_id::ComponentId
 import component_pointer::ComponentPointers
+import storage::component_storage::ComponentStorage
 import storage::entity::Entity
 
 
 fn Archetype(type Components: Tuple) -> type
-    var lists: type = []
-    var index: usize = 0
-    while index < reflection::length(Components)
+    comptime for index in 0..reflection::length(Components)
         if find_component_index(Components, Components[index]) != some(index)
             mn::comptime::error("duplicate component type")
 
-        lists = reflection::join(lists, [ArrayList(Components[index])])
-        index += 1
-
     return struct
-        components_: lists
+        components_: [reflection::length(Components)]ComponentStorage
         entity_indices: ArrayList(usize)
 
         fn init -> Self
             var archetype: Self = undefined
             archetype.entity_indices = ::init()
             comptime for index in 0..reflection::length(Components)
-                archetype.components_[index] = ::init()
+                archetype.components_[index] = ComponentStorage::init(Components[index])
             return archetype
 
 
@@ -53,20 +49,20 @@ fn Archetype(type Components: Tuple) -> type
                 if (value_index == null) mn::comptime::error("missing component value")
                 else
                     const value_index = value_index orelse unreachable
-                    match self.components_[component_index].append(components.*[value_index])
+                    match self.components_[component_index].append(&components.*[value_index])
                         case (void) noop
                         else _ as failure
-                            comptime for previous in 0..component_index
-                                _ = self.components_[previous].pop()
+                            for previous in 0..component_index
+                                _ = self.components_[previous].swap_remove(index)
                             return failure
 
             return index
 
 
         fn remove(self: *Self, index: usize) -> ?usize
-            comptime for component_index in 0..reflection::length(Components)
-                var component = self.components_[component_index].swap_remove(index)
-                component.deinit()
+            for *storage in &self.components_
+                storage.deinit_component(storage.component(index), memory::allocator())
+                _ = storage.swap_remove(index)
 
             _ = self.entity_indices.swap_remove(index)
             if (index == self.entity_count()) return null
@@ -74,22 +70,12 @@ fn Archetype(type Components: Tuple) -> type
             return mn::some(entity_indices[index])
 
 
-        fn component_accessors -> StaticHashMap(
-            ComponentId,
-            *fn(*Self, usize) -> *void,
-            reflection::length(Components),
-        )
+        fn component_indices -> StaticHashMap(ComponentId, usize, reflection::length(Components))
             const count = reflection::length(Components)
-            var accessors = StaticHashMap(ComponentId, *fn(*Self, usize) -> *void, count)::init()
-            comptime for component_index in 0..count
-                const T = Components[component_index]
-
-                fn access(archetype: *Self, index: usize) -> *void
-                    const values = archetype.components_[component_index].view_as(*[]T)
-                    return &values[index]
-
-                _ = accessors.put(Component(T)::id(), &access) catch unreachable
-            return accessors
+            var indices = StaticHashMap(ComponentId, usize, count)::init()
+            comptime for index in 0..count
+                _ = indices.put(Component(Components[index])::id(), index) catch unreachable
+            return indices
 
 
         fn components(self: *Self, index: usize, type Types: Tuple) -> ComponentPointers(Types)
@@ -100,8 +86,8 @@ fn Archetype(type Components: Tuple) -> type
                 if (component_index == null) mn::comptime::error("archetype does not contain the requested component")
                 else
                     const component_index = component_index orelse unreachable
-                    const values = self.components_[component_index].view_as(*[]T)
-                    pointers[pointer_index] = &values[index]
+                    const storage = &self.components_[component_index]
+                    pointers[pointer_index] = mn::cast(*T, storage.component(index))
             return pointers
 
 
@@ -115,7 +101,7 @@ instance(type Components: Tuple) Deinit(Archetype(Components))
 
     fn deinit(archetype: *Archetype(Components))
         archetype.entity_indices.deinit()
-        comptime for index in 0..reflection::length(Components)
-            while archetype.components_[index].pop() as var component
-                component.deinit()
-            archetype.components_[index].deinit()
+        for *storage in &archetype.components_
+            for index in 0..storage.count
+                storage.deinit_component(storage.component(index), memory::allocator())
+            storage.deinit()

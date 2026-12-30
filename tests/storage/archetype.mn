@@ -5,6 +5,7 @@ import mn::test::{ Error, expect }
 
 import component::Component
 import storage::archetype::Archetype
+import storage::component_storage::ComponentStorage
 
 
 struct Health
@@ -34,24 +35,19 @@ instance Deinit(Inventory)
         inventory.items.deinit()
 
 
-fn fail_visibility_allocation(type T, count: usize) -> memory::Error!*[]T
-    if (T == Visibility) return memory::Error::OutOfMemory
-    else return memory::allocate(T, count)
+fn fail_visibility_insertion(storage: *ComponentStorage, component: const(*void)) -> memory::Error!void
+    if (storage.id.value == Component(Visibility)::id().value) return memory::Error::OutOfMemory
+    return storage.append(component)
 
 
-test "initializes an empty list for each component type"
+test "initializes empty storage for each component type"
     var archetype = Archetype([Health, Visibility])::init()
     defer archetype.deinit()
 
-    try expect(archetype.components_[0].length() == 0)
-    try expect(archetype.components_[1].length() == 0)
-
-    try archetype.components_[0].append({ points = 42 })
-    try archetype.components_[1].append({ is_visible = true })
-    const health = archetype.components_[0].pop() orelse return Error::Failed
-    const visibility = archetype.components_[1].pop() orelse return Error::Failed
-    try expect(health.points == 42)
-    try expect(visibility.is_visible)
+    try expect(archetype.components_[0].id.value == Component(Health)::id().value)
+    try expect(archetype.components_[1].id.value == Component(Visibility)::id().value)
+    for storage in archetype.components_
+        try expect(storage.count == 0)
 
 
 test "releases memory managed by stored components"
@@ -70,8 +66,7 @@ test "initializes an archetype without components"
     var archetype = Archetype([])::init()
     defer archetype.deinit()
 
-    const components: [] = archetype.components_
-    _ = components
+    try expect(archetype.components_.length == 0)
 
 
 test "stores components in archetype order"
@@ -83,11 +78,13 @@ test "stores components in archetype order"
     try expect(try archetype.add_owned({ index = 7, generation = 0 }, &first) == 0)
     try expect(try archetype.add_owned({ index = 12, generation = 0 }, &second) == 1)
 
-    const health = archetype.components_[0].view_as(const(*[]Health))
-    const visibility = archetype.components_[1].view_as(const(*[]Visibility))
-    try expect(health.length == 2 and visibility.length == 2)
-    try expect(health[0].points == 42 and visibility[0].is_visible)
-    try expect(health[1].points == 17 and !visibility[1].is_visible)
+    for storage in archetype.components_
+        try expect(storage.count == 2)
+
+    const { health, visibility } = archetype.components(0, [Health, Visibility])
+    try expect(health.points == 42 and visibility.is_visible)
+    const { health, visibility } = archetype.components(1, [Health, Visibility])
+    try expect(health.points == 17 and !visibility.is_visible)
 
 
 test "assigns consecutive indices to entities without components"
@@ -114,13 +111,15 @@ test "moves the last entity into the removed entity's place"
     try expect(moved == 42)
 
     const entity_indices = archetype.entity_indices.view_as(const(*[]usize))
-    const health = archetype.components_[0].view_as(const(*[]Health))
-    const visibility = archetype.components_[1].view_as(const(*[]Visibility))
     try expect(archetype.entity_count() == 2)
     try expect(entity_indices[0] == 42 and entity_indices[1] == 12)
-    try expect(health.length == 2 and visibility.length == 2)
-    try expect(health[0].points == 30 and visibility[0].is_visible)
-    try expect(health[1].points == 20 and !visibility[1].is_visible)
+    for storage in archetype.components_
+        try expect(storage.count == 2)
+
+    const { health, visibility } = archetype.components(0, [Health, Visibility])
+    try expect(health.points == 30 and visibility.is_visible)
+    const { health, visibility } = archetype.components(1, [Health, Visibility])
+    try expect(health.points == 20 and !visibility.is_visible)
 
 
 test "releases only the removed entity's components"
@@ -137,13 +136,13 @@ test "releases only the removed entity's components"
         _ = try archetype.add_owned({ index, generation = 0 }, &components)
 
     _ = archetype.remove(0)
-    const inventories = archetype.components_[0].view_as(const(*[]Inventory))
-    try expect(inventories.length == 1)
-    try expect(inventories[0].items.view_as(const(*[]u8))[0] == 42)
+    const { inventory } = archetype.components(0, [Inventory])
+    try expect(archetype.components_[0].count == 1)
+    try expect(inventory.items.view_as(const(*[]u8))[0] == 42)
 
     try expect(archetype.remove(0) == null)
     try expect(archetype.entity_count() == 0)
-    try expect(archetype.components_[0].length() == 0)
+    try expect(archetype.components_[0].count == 0)
 
 
 test "removes an entity without components"
@@ -191,10 +190,10 @@ test "rolls back a failed insertion without freeing the caller's components"
     try inventory.items.append(42)
     const components: [Inventory, Visibility] = { inventory, { is_visible = true } }
 
-    with memory::allocate = fail_visibility_allocation
+    with ComponentStorage::append = fail_visibility_insertion
     const result = archetype.add_owned({ index = 7, generation = 0 }, &components)
     try expect(result == memory::Error::OutOfMemory)
     try expect(archetype.entity_count() == 0)
-    try expect(archetype.components_[0].length() == 0)
-    try expect(archetype.components_[1].length() == 0)
+    for storage in archetype.components_
+        try expect(storage.count == 0)
     try expect(inventory.items.view_as(const(*[]u8))[0] == 42)

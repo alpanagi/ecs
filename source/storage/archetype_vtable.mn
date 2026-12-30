@@ -11,13 +11,13 @@ struct ArchetypeVTable
     destroy: *fn(*void, *void)
 
     fn init(type T) -> memory::Error!Self
-        return Self::init_with(T, memory::allocator(), T::component_accessors())
+        return Self::init_with(T, memory::allocator(), T::component_indices())
 
 
-    private fn(type A: Allocator, type Accessors) init_with(
+    private fn(type A: Allocator, type Indices) init_with(
         type T,
         allocator: *A,
-        comptime accessors: Accessors,
+        comptime component_indices: Indices,
     ) -> memory::Error!Self
         fn remove(data: *void, index: usize, allocator: *void) -> ?usize
             with mn::cast(*A, allocator)
@@ -27,10 +27,10 @@ struct ArchetypeVTable
 
         fn components(data: *void, index: usize, ids: const(*[]ComponentId), pointers: *[]*void) -> bool
             const archetype = mn::cast(*T, data)
+            const storage = archetype.components_[..]
             for position in 0..ids.length
-                const accessor = accessors.get(&ids[position]) orelse return false
-                const access = accessor.*
-                pointers[position] = access(archetype, index)
+                const component_index = component_indices.get(&ids[position]) orelse return false
+                pointers[position] = storage[component_index.*].component(index)
             return true
 
 
